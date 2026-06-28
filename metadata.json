@@ -1,0 +1,6 @@
+{
+  "name": "Malibu",
+  "description": "Premium brand experience and immersive digital universe for artist and streetwear brand Malibu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
