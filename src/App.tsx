@@ -8,15 +8,45 @@ import Music from './components/Music';
 import About from './components/About';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
+import Countdown from './components/Countdown';
+import AdminDashboard from './components/AdminDashboard';
 
 import { Product, CartItem } from './types';
 import { brandAmbientAudio } from './utils/audio';
+import { Clock } from 'lucide-react';
 
 export default function App() {
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [isAdminMode] = useState(() => {
+    return window.location.pathname === '/admin' || window.location.pathname === '/admin/';
+  });
+
+  const [isUnlocked, setIsUnlocked] = useState(() => {
+    const savedUnlock = localStorage.getItem('malibu_unlocked') === 'true';
+    const targetTime = new Date(2026, 6, 17, 10, 0, 0).getTime();
+    return savedUnlock || Date.now() >= targetTime;
+  });
+
+  // Restore cart from localStorage on first load (cart memory without login)
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('foxy_cart');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [likedItems, setLikedItems] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState('hero');
   const [audioPlaying, setAudioPlaying] = useState(false);
+
+  // Persist cart to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem('foxy_cart', JSON.stringify(cart));
+    } catch {
+      // Storage full or blocked — fail silently
+    }
+  }, [cart]);
 
   // Initialize and clean up Web Audio events
   useEffect(() => {
@@ -119,6 +149,17 @@ export default function App() {
     }
   };
 
+  if (isAdminMode) {
+    return <AdminDashboard />;
+  }
+
+  if (!isUnlocked) {
+    return <Countdown onUnlock={() => {
+      localStorage.setItem('malibu_unlocked', 'true');
+      setIsUnlocked(true);
+    }} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#F5F2ED] font-sans text-[#1A1A1A] antialiased selection:bg-[#FF6321] selection:text-white relative">
       
@@ -150,6 +191,7 @@ export default function App() {
         {/* Cinematic reveal entrance landing */}
         <Hero 
           onExplore={() => handleNavigateToSection('colecao')} 
+          onNavigate={handleNavigateToSection}
           audioPlaying={audioPlaying}
           onToggleAudio={handleToggleAudio}
         />
@@ -180,6 +222,22 @@ export default function App() {
 
       {/* Premium minimal footer branding standard */}
       <Footer />
+
+      {/* Return to Countdown Button - Only shows during the active countdown period */}
+      {isUnlocked && Date.now() < new Date(2026, 6, 17, 10, 0, 0).getTime() && (
+        <button
+          onClick={() => {
+            localStorage.removeItem('malibu_unlocked');
+            setIsUnlocked(false);
+          }}
+          className="fixed bottom-6 right-6 flex items-center gap-2 bg-white/70 hover:bg-[#FF6321] hover:text-white border border-black/10 rounded-full py-1.5 px-3 backdrop-blur-sm shadow-md transition-all duration-350 group cursor-pointer z-40"
+        >
+          <Clock className="w-3.5 h-3.5 text-[#1A1A1A] group-hover:text-white transition-colors" />
+          <span className="text-[9px] font-mono font-bold tracking-widest text-stone-700 group-hover:text-white transition-colors uppercase">
+            Voltar ao Countdown
+          </span>
+        </button>
+      )}
 
     </div>
   );

@@ -15,15 +15,17 @@ export default function Footer() {
         
         {/* Brand identity column (5 cols) */}
         <div className="md:col-span-5 space-y-6">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-serif font-black italic tracking-[0.25em] text-white uppercase select-none">
-              MALIBU
-            </span>
+          <div className="flex items-center gap-2 h-14 sm:h-18 lg:h-20">
+            <img 
+              src="/images/foxywear_logo.png" 
+              alt="Foxywear Logo" 
+              className="h-full w-auto object-contain brightness-0 invert" 
+            />
             <span className="h-2 w-2 rounded-full bg-[#FF6321]" />
           </div>
 
           <p className="text-stone-400 text-xs font-light leading-relaxed max-w-sm hidden sm:block">
-            Um estúdio multidisciplinar focado na fusão inteligente de minimalismo streetwear de luxo, acordes costeiras progressivos e design baseado em texturas da areia.
+            Um estúdio multidisciplinar focado na fusão inteligente de minimalismo streetwear de luxo, acordes costeiros progressivos e design baseado em texturas da areia.
           </p>
 
           {/* Social icons */}
@@ -92,7 +94,7 @@ export default function Footer() {
       {/* Sub-footer copyright and credentials */}
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4 text-left">
         <p className="text-[10px] font-mono text-stone-500 font-medium">
-          © {currentYear} Malibu Estúdio Inc. Desenvolvido para lançamento de identidade visual. Todos os direitos reservados.
+          © {currentYear} Foxywear Estúdio Inc. Desenvolvido para lançamento de identidade visual. Todos os direitos reservados.
         </p>
 
         <span className="text-[9px] font-mono text-stone-500 flex items-center gap-1 font-bold">

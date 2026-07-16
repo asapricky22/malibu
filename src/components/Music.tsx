@@ -1,432 +1,376 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Play, Pause, SkipForward, SkipBack, Volume2, Music4, Film, Disc, ChevronRight, Eye, Sparkles, Heart, Shuffle, Repeat, Youtube } from 'lucide-react';
-import { Track } from '../types';
+import { motion } from 'motion/react';
+import { Music4, Youtube, Volume2, VolumeX, ExternalLink, Headphones, Radio } from 'lucide-react';
 import { brandAmbientAudio } from '../utils/audio';
 
-const RELEASES: Track[] = [
-  {
-    id: "trk-01",
-    title: "Malibu Sunsets (Sunset House Edit)",
-    duration: "4:32",
-    album: "Malibu Coast EP",
-    year: "2026",
-    coverUrl: "/src/assets/images/malibu_sunset_beach_1780414213122.png"
-  },
-  {
-    id: "trk-02",
-    title: "T-Shirt Warmth (Deep Chill Mix)",
-    duration: "5:10",
-    album: "Sartorial Soundscapes",
-    year: "2026",
-    coverUrl: "/src/assets/images/malibu_tshirt_detail_1780414231898.png"
-  },
-  {
-    id: "trk-03",
-    title: "Brise de Comporta (Acoustic Organic)",
-    duration: "3:55",
-    album: "Malibu Coast EP",
-    year: "2026",
-    coverUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=300&auto=format&fit=crop"
-  },
-  {
-    id: "trk-04",
-    title: "Midnight Cliffs (Late Night Club Edit)",
-    duration: "6:22",
-    album: "Malibu Coast EP",
-    year: "2026",
-    coverUrl: "/src/assets/images/malibu_stage_event_1780414265295.png"
-  }
-];
-
-const VIDEO_LYRICS = [
-  "O sol despede-se no mar calmo de Malibu...",
-  "O vento sopra em Comporta, sinto a brisa sussurrar...",
-  "A derme sente a trama fina de algodão do luar...",
-  " graves limpos em house analógico, prontos a ecoar...",
-  "Rituais de areia molhada, sob o brilho solar."
-];
+const SPOTIFY_TRACK_ID = '11bu6O03dBehX5jVTYk7Qo';
+const YOUTUBE_VIDEO_ID = 'BGHfh80pU14';
 
 export default function Music() {
-  const [activeTrackIdx, setActiveTrackIdx] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(35); // Initial visual slider percentage
-  const [volume, setVolume] = useState(0.8);
-  const [eqBars, setEqBars] = useState<number[]>(Array.from({ length: 18 }).map(() => 4 + Math.random() * 24));
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  const [activeLyricIdx, setActiveLyricIdx] = useState(0);
-  const [isShuffle, setIsShuffle] = useState(false);
-  const [isRepeat, setIsRepeat] = useState(false);
-  const [likedTracks, setLikedTracks] = useState<string[]>([]);
+  const [ytMuted, setYtMuted] = useState(true);
+  const [ytLoaded, setYtLoaded] = useState(false);
+  const [spotifyHovered, setSpotifyHovered] = useState(false);
+  const [ytHovered, setYtHovered] = useState(false);
+  const [shouldLoadIframes, setShouldLoadIframes] = useState(false);
 
-  const handleToggleLikeTrack = (id: string) => {
-    brandAmbientAudio.playGuitarSwell();
-    setLikedTracks(prev => prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]);
-  };
-
-  const formatSimulatedTime = (progressPercent: number, totalDurationStr: string) => {
-    const [m, s] = totalDurationStr.split(':').map(Number);
-    const totalSec = m * 60 + s;
-    const currentSec = Math.round((progressPercent / 100) * totalSec);
-    const curM = Math.floor(currentSec / 60);
-    const curS = currentSec % 60;
-    return `${curM}:${curS.toString().padStart(2, '0')}`;
-  };
-
-  const activeTrack = RELEASES[activeTrackIdx];
-
-  // Visual Equalizer generator effect loops
   useEffect(() => {
-    let interval: any;
-    if (isPlaying) {
-      interval = setInterval(() => {
-        setEqBars(Array.from({ length: 18 }).map(() => 4 + Math.random() * 32));
-        // Slowly advance simulated progress
-        setProgress((prev) => (prev >= 100 ? 0 : prev + 0.3));
-      }, 100);
-    } else {
-      setEqBars(Array.from({ length: 18 }).map(() => 4));
-    }
-    return () => clearInterval(interval);
-  }, [isPlaying]);
+    // Delay load heavy embeds by 1.5 seconds to maximize initial LCP/FCP rendering speed
+    const timer = setTimeout(() => {
+      setShouldLoadIframes(true);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
-  // Video lyric subtitle syncer
-  useEffect(() => {
-    let lyricInterval: any;
-    if (isVideoPlaying) {
-      lyricInterval = setInterval(() => {
-        setActiveLyricIdx((prev) => (prev + 1) % VIDEO_LYRICS.length);
-      }, 3500);
-    }
-    return () => clearInterval(lyricInterval);
-  }, [isVideoPlaying]);
+  const ytSrc = `https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&mute=${ytMuted ? 1 : 0}&loop=1&playlist=${YOUTUBE_VIDEO_ID}&controls=1&modestbranding=1&rel=0&playsinline=1`;
 
-  const handlePlayPause = () => {
+  const handleToggleMute = () => {
     brandAmbientAudio.playGuitarSwell();
-    // Toggle state and communicate with standard audio engine
-    const audioState = brandAmbientAudio.toggle();
-    setIsPlaying(audioState);
+    setYtMuted(prev => !prev);
   };
 
-  const handleNextTrack = () => {
-    brandAmbientAudio.playGuitarSwell();
-    setActiveTrackIdx((prev) => (prev + 1) % RELEASES.length);
-    setProgress(0);
-  };
+  return (
+    <section id="musica" className="py-28 px-4 sm:px-12 lg:px-24 bg-[#0D0D0D] text-white relative overflow-hidden">
 
-  const handlePrevTrack = () => {
-    brandAmbientAudio.playGuitarSwell();
-    setActiveTrackIdx((prev) => (prev - 1 + RELEASES.length) % RELEASES.length);
-    setProgress(0);
-  };
-
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = parseFloat(e.target.value);
-    setVolume(val);
-    brandAmbientAudio.setVolume(val);
-  };
-
-  const handlePlayVideoClip = () => {
-    brandAmbientAudio.playGuitarSwell();
-    setIsVideoPlaying(true);
-    setActiveLyricIdx(0);
-  };  return (
-    <section id="musica" className="py-24 px-4 sm:px-12 lg:px-24 bg-[#F5F2ED] border-b border-black/5 text-[#1A1A1A] relative overflow-hidden">
-      
-      {/* Background pattern */}
-      <div className="absolute inset-0 bg-radial-gradient from-transparent via-transparent to-[#F5F2ED] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-        
-        {/* LEFT COLUMN: Modern Grid Player (7 columns) */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="text-left space-y-2">
-            <span className="text-xs uppercase font-mono tracking-[0.25em] text-[#FF6321] font-bold block">Frequências Sonoras</span>
-            <h2 className="text-2xl sm:text-5xl font-serif font-black italic text-[#1A1A1A] tracking-tight leading-none uppercase">
-              Som &amp; Identidade
-            </h2>
-            <div className="w-12 h-0.5 bg-[#FF6321] mt-2" />
-          </div>
-
-          <p className="text-stone-650 text-sm font-light max-w-xl leading-relaxed text-left hidden sm:block">
-            A música do Malibu serve como espinha dorsal da marca. Sintetizadores nostálgicos e baterias orgânicas ditam o ritmo da coleção, trazendo acordes ensolarados e a serenidade do fim de tarde.
-          </p>
-
-          {/* SATE-OF-THE-ART SOUND PLAYER CONTAINER - SPOTIFY LAYOUT */}
-          <div className="space-y-6">
-            <div className="bg-gradient-to-b from-[#242424] to-[#121212] text-white p-5 sm:p-6 rounded-2xl shadow-2xl relative select-none w-full max-w-sm mx-auto border border-white/5">
-              
-              {/* Card Header: Playlist context */}
-              <div className="flex justify-between items-center mb-4 text-[9px] font-mono tracking-widest text-stone-400 font-bold">
-                <span className="uppercase">TOCANDO DE: RÁDIO MALIBU</span>
-                <Sparkles className="w-3.5 h-3.5 text-[#1DB954]" />
-              </div>
-
-              {/* Cover Art - Square crop with high shadows */}
-              <div className="aspect-square w-full rounded-xl overflow-hidden shadow-2xl mb-5 relative group">
-                <img
-                  src={activeTrack.coverUrl}
-                  alt={activeTrack.title}
-                  className="w-full h-full object-cover select-none"
-                  draggable="false"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60 pointer-events-none" />
-                
-                {/* Embedded dynamic green visualizer bars on top of cover art */}
-                {isPlaying && (
-                  <div className="absolute bottom-3 right-3 flex items-end gap-0.5 h-6 bg-black/45 px-2 py-1.5 rounded-md backdrop-blur-sm overflow-hidden">
-                    {eqBars.slice(0, 5).map((h, i) => (
-                      <motion.div
-                        key={i}
-                        animate={{ height: [`${h/2.5}px`, `${h/1.5}px`, `${h/2.5}px`] }}
-                        transition={{ repeat: Infinity, duration: 0.6 + i * 0.1, ease: "easeInOut" }}
-                        className="w-1 bg-[#1DB954] rounded-t-sm"
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Title & Artist & Heart toggle */}
-              <div className="flex items-center justify-between gap-4 mb-4">
-                <div className="min-w-0 text-left">
-                  <h4 className="text-base font-bold truncate text-white uppercase tracking-tight font-sans">
-                    {activeTrack.title}
-                  </h4>
-                  <p className="text-xs text-stone-400 font-mono mt-0.5 truncate">
-                    Malibu • {activeTrack.album}
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleToggleLikeTrack(activeTrack.id)}
-                  className={`p-1.5 transition cursor-pointer hover:scale-105 ${
-                    likedTracks.includes(activeTrack.id) ? 'text-[#1DB954]' : 'text-stone-400 hover:text-white'
-                  }`}
-                >
-                  <Heart className={`w-5 h-5 ${likedTracks.includes(activeTrack.id) ? 'fill-current' : ''}`} />
-                </button>
-              </div>
-
-              {/* Timeline Progress Slider */}
-              <div className="space-y-1 mb-4">
-                <div 
-                  className="relative w-full h-1 bg-white/10 hover:bg-white/20 rounded-full overflow-hidden cursor-pointer" 
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const clickPos = (e.clientX - rect.left) / rect.width;
-                    setProgress(clickPos * 100);
-                  }}
-                >
-                  <div className="h-full bg-[#1DB954]" style={{ width: `${progress}%` }} />
-                </div>
-
-                <div className="flex items-center justify-between text-[9px] font-mono text-stone-450 font-bold">
-                  <span>{formatSimulatedTime(progress, activeTrack.duration)}</span>
-                  <span>{activeTrack.duration}</span>
-                </div>
-              </div>
-
-              {/* Control Hub buttons */}
-              <div className="flex items-center justify-between gap-4 px-2">
-                <button
-                  onClick={() => { brandAmbientAudio.playGuitarSwell(); setIsShuffle(!isShuffle); }}
-                  className={`p-1 transition cursor-pointer ${isShuffle ? 'text-[#1DB954]' : 'text-stone-400 hover:text-white'}`}
-                  title="Ordem aleatória"
-                >
-                  <Shuffle className="w-4 h-4" />
-                </button>
-
-                <div className="flex items-center gap-5">
-                  <button
-                    onClick={handlePrevTrack}
-                    className="p-1 hover:text-white text-stone-300 transition cursor-pointer"
-                    title="Anterior"
-                  >
-                    <SkipBack className="h-5 w-5 fill-current" />
-                  </button>
-                  
-                  <button
-                    onClick={handlePlayPause}
-                    className="p-3 bg-white text-black hover:scale-105 rounded-full transition cursor-pointer shadow active:scale-95 flex items-center justify-center w-12 h-12 orange-glow"
-                    title={isPlaying ? "Pausar" : "Tocar"}
-                  >
-                    {isPlaying ? <Pause className="h-5 w-5 text-black fill-current" /> : <Play className="h-5 w-5 ml-0.5 text-black fill-current" />}
-                  </button>
-
-                  <button
-                    onClick={handleNextTrack}
-                    className="p-1 hover:text-white text-stone-300 transition cursor-pointer"
-                    title="Próxima"
-                  >
-                    <SkipForward className="h-5 w-5 fill-current" />
-                  </button>
-                </div>
-
-                <button
-                  onClick={() => { brandAmbientAudio.playGuitarSwell(); setIsRepeat(!isRepeat); }}
-                  className={`p-1 transition cursor-pointer ${isRepeat ? 'text-[#1DB954]' : 'text-stone-400 hover:text-white'}`}
-                  title="Repetir faixa"
-                >
-                  <Repeat className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Volume controller inside card footer */}
-              <div className="flex items-center gap-2 px-2 pt-4 border-t border-white/5 mt-4 text-stone-500">
-                <Volume2 className="h-3.5 w-3.5" />
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={volume}
-                  onChange={handleVolumeChange}
-                  className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#1DB954]"
-                />
-                <span className="text-[8px] font-mono w-6 text-right font-bold">{Math.round(volume * 100)}%</span>
-              </div>
-
-            </div>
-
-            {/* Custom YouTube and Spotify Streaming Buttons */}
-            <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto pt-2">
-              <a
-                href="https://spotify.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => brandAmbientAudio.playGuitarSwell()}
-                className="py-3 px-4 bg-[#1DB954] hover:bg-[#1ed760] text-black font-bold rounded-full transition duration-300 flex items-center justify-center gap-2 shadow-lg text-[10px] sm:text-xs uppercase tracking-wider cursor-pointer"
-                title="Ouvir no Spotify"
-              >
-                <Music4 className="w-4 h-4 fill-current" /> Spotify
-              </a>
-              <a
-                href="https://youtube.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => brandAmbientAudio.playGuitarSwell()}
-                className="py-3 px-4 bg-red-650 hover:bg-red-600 text-white font-bold rounded-full transition duration-300 flex items-center justify-center gap-2 shadow-lg text-[10px] sm:text-xs uppercase tracking-wider cursor-pointer"
-                title="Assistir no YouTube"
-              >
-                <Youtube className="w-4 h-4" /> YouTube
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN: Video & Videoclipe Releases (5 columns) */}
-        <div className="lg:col-span-5 space-y-6 self-stretch flex flex-col justify-between text-left">
-          
-          <div className="space-y-4">
-            <span className="text-[10px] tracking-[0.2em] font-mono text-[#FF6321] font-bold block uppercase">LANÇAMENTO AUDIOVISUAL</span>
-            <h3 className="text-lg sm:text-2xl font-serif font-black italic text-[#1A1A1A] uppercase tracking-tight">
-              Videoclipe: Malibu Sunsets
-            </h3>
-            <p className="text-stone-650 text-xs font-light leading-relaxed hidden sm:block">
-              Assista ao videoclipe oficial gravado em formato vintage analógico Super 8, capturando a essência bruta do fim de tarde, estradas litorâneas e o minimalismo sábio da modelagem t-shirt.
-            </p>
-          </div>
-
-          {/* Interactive Cinema Box preview screen with full subtitle synced rendering */}
-          <div className="relative rounded-2xl overflow-hidden border border-black/5 bg-[#EAE7E2] aspect-[16/9] shadow-inner group grow flex items-center justify-center my-4 min-h-[220px]">
-            {!isVideoPlaying ? (
-              <>
-                <img
-                  src="/src/assets/images/malibu_sunset_beach_1780414213122.png"
-                  alt="Video thumbnail"
-                  className="absolute inset-0 w-full h-full object-cover opacity-50 transition duration-700 group-hover:scale-102"
-                  referrerPolicy="no-referrer"
-                />
-                {/* Vignette */}
-                <div className="absolute inset-0 bg-stone-900/10 group-hover:bg-[#1A1A1A]/20 transition duration-500" />
-                
-                <div className="relative flex flex-col items-center space-y-4 z-10">
-                  <button
-                    onClick={handlePlayVideoClip}
-                    className="p-5 bg-[#FF6321] hover:bg-[#e04e0e] text-white rounded-full transition-all duration-300 transform scale-100 group-hover:scale-[1.08] cursor-pointer shadow-md orange-glow"
-                  >
-                    <Play className="h-6 w-6 ml-0.5 text-white" />
-                  </button>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-white bg-[#1A1A1A]/85 font-bold py-1 px-3 border border-black/5 rounded">
-                    Assistir Videoclipe (Simulado)
-                  </span>
-                </div>
-              </>
-            ) : (
-              /* ACTIVE VIDEO SIMULATOR LOOP (with dynamic synced narrative subtitles!) */
-              <div className="absolute inset-0 bg-[#1A1A1A] flex flex-col justify-between p-6 rounded-2xl">
-                
-                {/* Floating Cinema indicators */}
-                <div className="flex items-center justify-between text-[9px] font-mono text-stone-400">
-                  <span className="flex items-center gap-1 font-bold">
-                    <span className="w-2 h-2 rounded-full bg-red-650 animate-pulse" /> REC NOW // SUPER 8 VIBE
-                  </span>
-                  <button
-                    onClick={() => { brandAmbientAudio.playGuitarSwell(); setIsVideoPlaying(false); }}
-                    className="text-stone-300 hover:text-white uppercase hover:underline cursor-pointer font-bold"
-                  >
-                    Parar
-                  </button>
-                </div>
-
-                {/* Looping graphic layout frame based on dynamic cover scaling in background */}
-                <div className="absolute inset-0 -z-10 bg-radial-gradient from-stone-900 to-black select-none pointer-events-none rounded-2xl">
-                  <motion.img
-                    src="/src/assets/images/malibu_sunset_beach_1780414213122.png"
-                    alt="Video backdrop loop"
-                    animate={{ scale: [1.02, 1.08, 1.02], opacity: [0.65, 0.45, 0.65] }}
-                    transition={{ repeat: Infinity, duration: 8, ease: "easeInOut" }}
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-
-                {/* Simulated Screen scanning line and noise filter */}
-                <div className="absolute inset-0 pointer-events-none bg-scanlines mix-blend-overlay opacity-15" />
-
-                {/* ACTIVE NARRATIVE SUBTITLES (Syncs automatic lines) */}
-                <div className="text-center space-y-2 mt-auto mb-4 relative z-10 px-4">
-                  <AnimatePresence mode="wait">
-                    <motion.p
-                      key={activeLyricIdx}
-                      initial={{ opacity: 0, y: 10, filter: "blur(2px)" }}
-                      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                      exit={{ opacity: 0, y: -10, filter: "blur(2px)" }}
-                      transition={{ duration: 0.8 }}
-                      className="text-sm sm:text-base font-serif font-black italic text-white drop-shadow"
-                    >
-                      "{VIDEO_LYRICS[activeLyricIdx]}"
-                    </motion.p>
-                  </AnimatePresence>
-                  
-                  <div className="flex justify-center gap-1">
-                    {VIDEO_LYRICS.map((_, i) => (
-                      <div
-                        key={i}
-                        className={`h-1.5 rounded transition-all duration-500 ${
-                          activeLyricIdx === i ? 'w-6 bg-[#FF6321]' : 'w-1.5 bg-stone-600'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Splicing overlay specs */}
-                <div className="text-right text-[8px] font-mono text-stone-550 font-bold">
-                  <span>SCENE 04 / TC 09:21 // FRAME RENDER 24FPS</span>
-                </div>
-
-              </div>
-            )}
-          </div>
-
-          <p className="text-stone-500 text-[11px] font-mono text-center italic font-bold hidden sm:block">
-            * Conecte fones para sentir a espacialização sonora estéreo do Sunset House.
-          </p>
-        </div>
-
+      {/* ── Animated ambient background blobs ── */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <motion.div
+          animate={{ x: [0, 60, 0], y: [0, -40, 0], scale: [1, 1.2, 1] }}
+          transition={{ repeat: Infinity, duration: 14, ease: 'easeInOut' }}
+          className="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(29,185,84,0.12) 0%, transparent 70%)' }}
+        />
+        <motion.div
+          animate={{ x: [0, -50, 0], y: [0, 50, 0], scale: [1, 1.15, 1] }}
+          transition={{ repeat: Infinity, duration: 18, ease: 'easeInOut', delay: 4 }}
+          className="absolute -bottom-40 -right-40 w-[600px] h-[600px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(255,99,33,0.10) 0%, transparent 70%)' }}
+        />
+        <motion.div
+          animate={{ x: [0, 30, -30, 0], y: [0, -30, 20, 0] }}
+          transition={{ repeat: Infinity, duration: 22, ease: 'easeInOut', delay: 2 }}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.03) 0%, transparent 70%)' }}
+        />
+        {/* Horizontal scan line */}
+        <motion.div
+          animate={{ y: ['-100%', '200%'] }}
+          transition={{ repeat: Infinity, duration: 8, ease: 'linear', delay: 2 }}
+          className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-[#1DB954]/20 to-transparent"
+        />
       </div>
 
+      {/* ── Fine grid overlay ── */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.04]"
+        style={{
+          backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
+          backgroundSize: '48px 48px'
+        }}
+      />
+
+      <div className="max-w-7xl mx-auto relative z-10">
+
+        {/* ── Section header ── */}
+        <div className="text-center mb-16 space-y-3">
+          <motion.span
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-xs uppercase font-mono tracking-[0.35em] text-[#FF6321] font-bold block"
+          >
+            Frequências Sonoras
+          </motion.span>
+          <motion.h2
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.1 }}
+            className="text-4xl sm:text-6xl font-serif font-black italic text-white tracking-tight leading-none uppercase"
+          >
+            Som &amp; Identidade
+          </motion.h2>
+          <motion.div
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.25 }}
+            className="w-16 h-0.5 bg-gradient-to-r from-[#FF6321] to-[#1DB954] mx-auto mt-3 origin-left"
+          />
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.3 }}
+            className="text-stone-400 text-sm font-light max-w-xl mx-auto leading-relaxed mt-2 hidden sm:block"
+          >
+            A identidade sonora da Foxywear é moldada pela essência e ritmo de Josslyn. Sintetizadores
+            envolventes e batidas tropicais ditam a vibração exclusiva da coleção Malibu.
+          </motion.p>
+        </div>
+
+        {/* ── Two-column cards ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+          {/* ══════════════════════════════════════
+              CARD 1 — SPOTIFY
+          ══════════════════════════════════════ */}
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            onHoverStart={() => setSpotifyHovered(true)}
+            onHoverEnd={() => setSpotifyHovered(false)}
+            className="relative group"
+          >
+            {/* Glow halo */}
+            <motion.div
+              animate={{ opacity: spotifyHovered ? 1 : 0.4, scale: spotifyHovered ? 1.04 : 1 }}
+              transition={{ duration: 0.6 }}
+              className="absolute -inset-0.5 rounded-3xl blur-xl"
+              style={{ background: 'linear-gradient(135deg, #1DB954 0%, #0a8034 50%, #1DB954 100%)' }}
+            />
+
+            {/* Card shell */}
+            <div className="relative rounded-3xl overflow-hidden border border-white/8 bg-[#111111] shadow-2xl">
+
+              {/* Card top banner */}
+              <div className="relative px-6 pt-6 pb-4 flex items-center justify-between"
+                style={{ background: 'linear-gradient(135deg, #111 0%, #0d1f14 100%)' }}>
+
+                {/* Animated equalizer bars (decorative) */}
+                <div className="flex items-end gap-0.5 h-8">
+                  {Array.from({ length: 14 }).map((_, i) => (
+                    <motion.div
+                      key={i}
+                      animate={{ height: [`${8 + (i % 3) * 10}px`, `${20 + (i % 5) * 8}px`, `${8 + (i % 3) * 10}px`] }}
+                      transition={{ repeat: Infinity, duration: 0.8 + i * 0.07, ease: 'easeInOut' }}
+                      className="w-1 rounded-t-sm"
+                      style={{ background: `rgba(29,185,84,${0.3 + (i % 4) * 0.18})` }}
+                    />
+                  ))}
+                </div>
+
+                {/* Badge */}
+                <div className="flex items-center gap-2 bg-[#1DB954]/15 border border-[#1DB954]/30 rounded-full px-3 py-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-pulse" />
+                  <span className="text-[10px] font-mono font-bold text-[#1DB954] uppercase tracking-widest">Ao Vivo</span>
+                </div>
+              </div>
+
+              {/* Label above embed */}
+              <div className="px-6 pb-3 flex items-center gap-2">
+                <Headphones className="w-4 h-4 text-[#1DB954]" />
+                <span className="text-[11px] font-mono text-stone-400 uppercase tracking-widest font-bold">
+                  Clica play para ouvir
+                </span>
+              </div>
+
+              {/* Spotify iframe */}
+              <div className="px-4 pb-4">
+                <div className="rounded-2xl overflow-hidden shadow-xl ring-1 ring-white/5">
+                  {shouldLoadIframes ? (
+                    <iframe
+                      title="Spotify – Malibu Sunsets"
+                      src={`https://open.spotify.com/embed/track/${SPOTIFY_TRACK_ID}?utm_source=generator&theme=0`}
+                      width="100%"
+                      height="352"
+                      frameBorder="0"
+                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                      loading="lazy"
+                      style={{ display: 'block', borderRadius: '16px' }}
+                    />
+                  ) : (
+                    <div className="w-full h-[352px] bg-stone-900/40 rounded-2xl flex flex-col items-center justify-center border border-white/5 animate-pulse gap-3">
+                      <Headphones className="w-10 h-10 text-[#1DB954]" />
+                      <p className="text-[10px] font-mono text-stone-500 uppercase tracking-widest">Carregando Spotify Player...</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Card footer */}
+              <div className="px-6 pb-6 pt-2 flex items-center justify-between border-t border-white/5">
+                <div>
+                  <p className="text-xs font-bold text-white">Malibu Sunsets</p>
+                  <p className="text-[10px] text-stone-500 font-mono">Sunset House Edit · 2026</p>
+                </div>
+                <a
+                  href={`https://open.spotify.com/track/${SPOTIFY_TRACK_ID}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => brandAmbientAudio.playGuitarSwell()}
+                  className="flex items-center gap-1.5 bg-[#1DB954] hover:bg-[#1ed760] text-black text-[10px] font-bold uppercase tracking-wider px-4 py-2 rounded-full transition-all duration-300 hover:scale-105 shadow-lg cursor-pointer"
+                >
+                  <Music4 className="w-3.5 h-3.5" />
+                  Abrir Spotify
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* ══════════════════════════════════════
+              CARD 2 — YOUTUBE
+          ══════════════════════════════════════ */}
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.12 }}
+            onHoverStart={() => setYtHovered(true)}
+            onHoverEnd={() => setYtHovered(false)}
+            className="relative group"
+          >
+            {/* Glow halo */}
+            <motion.div
+              animate={{ opacity: ytHovered ? 1 : 0.4, scale: ytHovered ? 1.04 : 1 }}
+              transition={{ duration: 0.6 }}
+              className="absolute -inset-0.5 rounded-3xl blur-xl"
+              style={{ background: 'linear-gradient(135deg, #FF6321 0%, #cc2800 50%, #FF6321 100%)' }}
+            />
+
+            {/* Card shell */}
+            <div className="relative rounded-3xl overflow-hidden border border-white/8 bg-[#111111] shadow-2xl">
+
+              {/* Card top banner */}
+              <div className="relative px-6 pt-6 pb-4 flex items-center justify-between"
+                style={{ background: 'linear-gradient(135deg, #111 0%, #1a0d08 100%)' }}>
+
+                {/* Waveform decorative */}
+                <div className="flex items-center gap-0.5 h-8">
+                  {Array.from({ length: 22 }).map((_, i) => (
+                    <motion.div
+                      key={i}
+                      animate={{
+                        height: [`${6 + Math.sin(i * 0.8) * 8}px`, `${16 + Math.sin(i * 0.5) * 12}px`, `${6 + Math.sin(i * 0.8) * 8}px`]
+                      }}
+                      transition={{ repeat: Infinity, duration: 1.2 + i * 0.04, ease: 'easeInOut', delay: i * 0.03 }}
+                      className="w-[3px] rounded-full"
+                      style={{ background: `rgba(255,99,33,${0.25 + (i % 5) * 0.15})` }}
+                    />
+                  ))}
+                </div>
+
+                {/* Badge */}
+                <div className="flex items-center gap-2 bg-[#FF6321]/15 border border-[#FF6321]/30 rounded-full px-3 py-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#FF6321] animate-pulse" />
+                  <span className="text-[10px] font-mono font-bold text-[#FF6321] uppercase tracking-widest">Videoclipe</span>
+                </div>
+              </div>
+
+              {/* Label above embed */}
+              <div className="px-6 pb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Radio className="w-4 h-4 text-[#FF6321]" />
+                  <span className="text-[11px] font-mono text-stone-400 uppercase tracking-widest font-bold">
+                    Pré-visualização automática
+                  </span>
+                </div>
+
+                {/* Mute toggle pill — above video */}
+                <button
+                  onClick={handleToggleMute}
+                  title={ytMuted ? 'Ativar som' : 'Silenciar'}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider shadow-lg transition-all duration-300 cursor-pointer border ${
+                    ytMuted
+                      ? 'bg-[#FF6321]/20 border-[#FF6321]/40 text-[#FF6321] hover:bg-[#FF6321]/30'
+                      : 'bg-[#1DB954]/20 border-[#1DB954]/40 text-[#1DB954] hover:bg-[#1DB954]/30'
+                  }`}
+                >
+                  {ytMuted
+                    ? <><VolumeX className="w-3.5 h-3.5" /> Ativar Som</>
+                    : <><Volume2 className="w-3.5 h-3.5" /> Som Ativo</>
+                  }
+                </button>
+              </div>
+
+              {/* YouTube iframe */}
+              <div className="px-4 pb-4">
+                <div className="relative rounded-2xl overflow-hidden shadow-xl ring-1 ring-white/5 aspect-video bg-stone-900/40">
+                  {shouldLoadIframes ? (
+                    <>
+                      <iframe
+                        key={ytMuted ? 'muted' : 'unmuted'}
+                        title="YouTube – Malibu Sunsets Videoclipe"
+                        src={ytSrc}
+                        className="absolute inset-0 w-full h-full"
+                        frameBorder="0"
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
+                        onLoad={() => setYtLoaded(true)}
+                      />
+
+                      {/* Loading shimmer */}
+                      {!ytLoaded && (
+                        <div className="absolute inset-0 bg-stone-900 flex items-center justify-center">
+                          <motion.div
+                            animate={{ rotate: 360 }}
+                            transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                            className="w-10 h-10 rounded-full border-2 border-[#FF6321] border-t-transparent"
+                          />
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center animate-pulse gap-3">
+                      <Radio className="w-10 h-10 text-[#FF6321]" />
+                      <p className="text-[10px] font-mono text-stone-500 uppercase tracking-widest">Carregando Vídeo...</p>
+                    </div>
+                  )}
+
+                  {/* Muted watermark overlay */}
+                  {ytMuted && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="absolute top-2 left-2 pointer-events-none"
+                    >
+                      <div className="flex items-center gap-1 bg-black/60 backdrop-blur-sm text-white text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-1 rounded-md border border-white/10">
+                        <VolumeX className="w-3 h-3 text-[#FF6321]" />
+                        Sem som
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              </div>
+
+              {/* Card footer */}
+              <div className="px-6 pb-6 pt-2 flex items-center justify-between border-t border-white/5">
+                <div>
+                  <p className="text-xs font-bold text-white">Malibu Sunsets</p>
+                  <p className="text-[10px] text-stone-500 font-mono">Videoclipe Oficial · Super 8</p>
+                </div>
+                <a
+                  href={`https://www.youtube.com/watch?v=${YOUTUBE_VIDEO_ID}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => brandAmbientAudio.playGuitarSwell()}
+                  className="flex items-center gap-1.5 bg-[#FF6321] hover:bg-[#ff7a45] text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2 rounded-full transition-all duration-300 hover:scale-105 shadow-lg cursor-pointer"
+                >
+                  <Youtube className="w-3.5 h-3.5" />
+                  Ver no YouTube
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </motion.div>
+
+        </div>
+
+        {/* ── Bottom caption ── */}
+        <motion.p
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.5 }}
+          className="text-stone-600 text-[11px] font-mono text-center italic font-bold mt-12"
+        >
+          * Usa fones para sentir a espacialização sonora estéreo do{' '}
+          <span className="text-[#FF6321]">Sunset House</span>.
+        </motion.p>
+
+      </div>
     </section>
   );
 }

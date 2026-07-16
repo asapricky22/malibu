@@ -13,32 +13,32 @@ interface LookItem {
 const STEPS: LookItem[] = [
   {
     id: 1,
-    title: "Malibu Collection",
-    image: "/src/assets/images/brand/image00001.jpg",
+    title: "Foxywear Collection",
+    image: "/images/brand/image00001.jpg",
     subtitle: "COLEÇÃO 01 • OFF-WHITE"
   },
   {
     id: 2,
     title: "Detalhe de Corte",
-    image: "/src/assets/images/brand/image00002.jpg",
+    image: "/images/brand/image00002.jpg",
     subtitle: "280G ALGODÃO ORGÂNICO"
   },
   {
     id: 3,
     title: "Sunset Orange",
-    image: "/src/assets/images/brand/image00003.jpg",
+    image: "/images/brand/image00003.jpg",
     subtitle: "EDIÇÃO LIMITADA LARANJA"
   },
   {
     id: 4,
     title: "Boxy Relaxed Fit",
-    image: "/src/assets/images/brand/image00004.jpg",
+    image: "/images/brand/image00004.jpg",
     subtitle: "MODELAGEM STREETWEAR"
   },
   {
     id: 5,
     title: "Midnight Black",
-    image: "/src/assets/images/brand/image00026.jpeg",
+    image: "/images/brand/image00026.jpeg",
     subtitle: "EDIÇÃO NOTURNA PREMIUM"
   }
 ];
@@ -123,7 +123,7 @@ export default function StoryScroll() {
       <div className="w-full px-6 sm:px-12 pb-8 hidden sm:flex items-center justify-between z-10 pointer-events-none">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[#FF6321]/60 animate-pulse" />
-          <span className="text-[10px] font-mono tracking-[0.25em] text-[#1A1A1A] uppercase font-black">MALIBU COLLECTION</span>
+          <span className="text-[10px] font-mono tracking-[0.25em] text-[#1A1A1A] uppercase font-black">FOXYWEAR COLLECTION</span>
         </div>
         <div className="text-[10px] font-mono tracking-widest text-[#1A1A1A]/50">
           STREETWEAR LOOKBOOK
@@ -139,7 +139,7 @@ export default function StoryScroll() {
           Estúdio de Moda
         </h3>
         <p className="text-stone-500 text-xs sm:text-sm font-light mt-3 max-w-md mx-auto leading-relaxed hidden sm:block">
-          Explore a harmonia visual da Malibu T-shirt sob a luz quente do fim de tarde e as sombras do anoitecer costeiro.
+          Explore a harmonia visual da Foxywear T-shirt sob a luz quente do fim de tarde e as sombras do anoitecer costeiro.
         </p>
       </div>
 
@@ -159,6 +159,7 @@ export default function StoryScroll() {
               <img
                 src={step.image}
                 alt={step.title}
+                loading="lazy"
                 className="w-full h-full object-cover group-hover:scale-[1.04] transition-all duration-700 select-none"
                 draggable="false"
               />

@@ -104,3 +104,84 @@ export function resolveImageUrl(path: string): string {
   // If Supabase is not configured, return the path as is
   return path;
 }
+
+export async function addSubscriber(email: string): Promise<boolean> {
+  // Also save to localStorage as backup/local testing
+  try {
+    const list = JSON.parse(localStorage.getItem('malibu_subscribers_list') || '[]');
+    if (!list.includes(email)) {
+      list.push(email);
+      localStorage.setItem('malibu_subscribers_list', JSON.stringify(list));
+    }
+  } catch (e) {
+    console.error(e);
+  }
+
+  const url = import.meta.env.VITE_SUPABASE_URL || '';
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+
+  if (!url || !key) return true;
+
+  try {
+    const response = await fetch(`${url}/rest/v1/subscribers`, {
+      method: 'POST',
+      headers: {
+        'apikey': key,
+        'Authorization': `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({ email })
+    });
+    return response.ok;
+  } catch (error) {
+    console.error("Error adding subscriber to Supabase:", error);
+    return false;
+  }
+}
+
+export async function fetchSubscribers(): Promise<string[]> {
+  // Always load from localStorage first
+  let localList: string[] = [];
+  try {
+    localList = JSON.parse(localStorage.getItem('malibu_subscribers_list') || '[]');
+  } catch (e) {
+    console.error(e);
+  }
+
+  const url = import.meta.env.VITE_SUPABASE_URL || '';
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+
+  if (!url || !key) {
+    // Seed mockup data if empty to show something nice on the dashboard
+    if (localList.length === 0) {
+      localList = ['cliente1@foxywear.pt', 'josslyn.fan@gmail.com', 'suporte@foxywear.shop', 'benito.daluz@gmail.com', 'josslyn.shows@foxywear.pt'];
+      localStorage.setItem('malibu_subscribers_list', JSON.stringify(localList));
+    }
+    return localList;
+  }
+
+  try {
+    const response = await fetch(`${url}/rest/v1/subscribers?select=email`, {
+      method: 'GET',
+      headers: {
+        'apikey': key,
+        'Authorization': `Bearer ${key}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const dbEmails = data.map((item: any) => item.email);
+      // Merge unique
+      const merged = Array.from(new Set([...localList, ...dbEmails]));
+      return merged;
+    }
+  } catch (error) {
+    console.error("Error fetching subscribers from Supabase:", error);
+  }
+
+  return localList;
+}
+

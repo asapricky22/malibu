@@ -5,72 +5,184 @@ import { Product } from '../types';
 import { brandAmbientAudio } from '../utils/audio';
 import { fetchProductsFromSupabase, resolveImageUrl } from '../utils/supabase';
 
-/* ─────────────────────────────────────────────────────────────
-   PRODUCT DATA
-───────────────────────────────────────────────────────────── */
+/* ───────────────────────────────────────────────────────────── */
+
+// Shopify store domain for checkout redirect
+const SHOPIFY_DOMAIN = 'foxywear-store.myshopify.com';
+
+/**
+ * Build a Shopify /cart URL from an array of { variantId, quantity }
+ * e.g. https://foxywear-store.myshopify.com/cart/53889111753070:1
+ */
+export function buildShopifyCartUrl(items: { variantId: number; quantity: number }[]): string {
+  const pairs = items.map((i) => i.variantId + ':' + i.quantity).join(',');
+  return 'https://' + SHOPIFY_DOMAIN + '/cart/' + pairs;
+}
+
 const PRODUCTS: Product[] = [
   {
-    id: 'mlb-tsc-01',
-    name: 'T-shirt Malibu — Off-White',
-    price: 65,
+    id: 'mlb-pdf-01',
+    name: 'T-shirt Preto',
+    price: 40,
     description:
-      'Desenvolvida meticulosamente para um caimento relaxado streetwear contemporâneo, feita com algodão orgânico de alta gramatura (280g) para máxima estrutura e durabilidade.',
+      'A t-shirt preta essencial da coleção Foxywear SS26. Algodão premium de alta gramatura com estampa exclusiva Foxywear em relevo branco — o básico que não é básico.',
     details: [
-      'Algodão Orgânico Super-Gramatura 280g/m²',
-      'Tintura Ecológica na cor natural Off-White Creme',
-      'Estampa aveludada em Relevo Alta Definição Laranja Pôr do Sol',
-      'Gola canelada de 3cm para estética vintage premium',
-      'Modelagem Boxy Relaxed (ombros levemente descaídos)',
-      'Produzida artesanalmente sob padrões de comércio justo',
+      'Algodão Orgânico 280g/m² — toque e peso premium',
+      'Tintura Preta Profunda com tratamento enzimático',
+      'Estampa exclusiva Foxywear em relevo branco',
+      'Modelagem Boxy Relaxed (corte streetwear contemporâneo)',
+      'Gola canelada de 3cm para estética vintage',
+      'Produzida sob padrões de comércio justo',
+    ],
+    materials: '100% Algodão Orgânico Penteado com Acabamento Enzimático.',
+    images: [
+      '/images/products/preto.jpeg',
+    ],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    shopifyVariants: {
+      S: 53889111753070,
+      M: 53889111785838,
+      L: 53889111818606,
+      XL: 53889111851374,
+      '2XL': 53889111884142,
+    },
+  },
+  {
+    id: 'mlb-pdf-02',
+    name: 'T-shirt Branco',
+    price: 40,
+    description:
+      'A versão branca da nossa coleção de base. Algodão orgânico Off-White de alta gramatura com estampa Foxywear em relevo preto. Luminosa, clean, definitiva.',
+    details: [
+      'Algodão Orgânico 280g/m² cor Off-White natural',
+      'Estampa exclusiva Foxywear em relevo preto',
+      'Gola canelada premium de 3cm',
+      'Modelagem Boxy Relaxed para uso streetwear',
+      'Costuras reforçadas com pesponto duplo',
+      'Edição limitada da coleção SS26',
     ],
     materials: '100% Algodão Orgânico Penteado, amaciado com Enzimas Naturais.',
     images: [
-      '/images/brand/image00001.jpg',
-      '/images/brand/image00002.jpg',
+      '/images/products/branco.jpeg',
     ],
-    sizes: ['S', 'M', 'L', 'XL'],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    shopifyVariants: {
+      S: 53889110376814,
+      M: 53889110409582,
+      L: 53889110442350,
+      XL: 53889110475118,
+      '2XL': 53889110507886,
+    },
   },
   {
-    id: 'mlb-tsc-02',
-    name: 'T-shirt Malibu — Sunset Orange',
-    price: 65,
+    id: 'mlb-pdf-03',
+    name: 'T-shirt Bege',
+    price: 40,
     description:
-      'Edição vibrante tingida no tom do pôr do sol clássico de Malibu. Tecido respirável de alta densidade e toque macio, ideal para compor looks de fim de tarde na praia.',
+      'T-shirt bege em algodão orgânico natural. A cor que evoca as dunas da Foxywear — neutra, elegante e versátil. Combina com tudo, destaca-se sozinha.',
     details: [
-      'Algodão Orgânico de Alta Gramatura 280g/m²',
-      'Tintura Ecológica Laranja Pôr do Sol Vintage',
-      'Estampa em Relevo Off-White e detalhe satori nas costas',
-      'Costuras de ombros reforçadas com pesponto duplo',
-      'Modelagem Boxy Relaxed com ombros caídos',
-      'Edição limitada numerada de lançamento',
+      'Algodão Orgânico 280g/m² tom Areia/Bege natural',
+      'Tintura ecológica no tom natural da areia',
+      'Estampa Foxywear em relevo tonal',
+      'Gola canelada com detalhe premium',
+      'Modelagem Boxy Relaxed com ombros descaídos',
+      'Algodão GOTS-100 certificado',
     ],
-    materials: '100% Algodão Orgânico Pré-encolhido termicamente.',
+    materials: '100% Algodão Orgânico Penteado Natural, certificado GOTS.',
     images: [
-      '/images/brand/image00003.jpg',
-      '/images/brand/image00004.jpg',
+      '/images/products/bege.jpeg',
+      '/images/products/bege_1.jpeg',
     ],
-    sizes: ['S', 'M', 'L', 'XL'],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    shopifyVariants: {
+      S: 54330253967726,
+      M: 54330254000494,
+      L: 54330254033262,
+      XL: 54330254066030,
+      '2XL': 54330254098798,
+    },
   },
   {
-    id: 'mlb-tsc-03',
-    name: 'T-shirt Malibu — Midnight Black',
-    price: 70,
+    id: 'mlb-pdf-04',
+    name: 'T-shirt Preto — Letras Coloridas',
+    price: 40,
     description:
-      'A versão noturna da nossa clássica T-shirt. Preto profundo lavado com tratamento enzimático e detalhes reflexivos em laranja pôr do sol.',
+      'A edição mais ousada da coleção. Base preta com estampa de letras coloridas vibrantes. Um statement piece que combina atitude streetwear com a energia da Foxywear.',
     details: [
-      'Algodão Penteado Pesado 300g/m² (sensação de peso premium)',
-      'Lavagem Enzimática Midnight Black (aparência levemente estonada)',
-      'Detalhes de bordado refletivo laranja no peito',
-      'Gola alta grossa de 3.2cm para ajuste vintage estruturado',
-      'Modelagem Boxy com corte reto',
-      'Certificado ecológico sob normas de produção limpa',
+      'Algodão Penteado Pesado 300g/m² Preto Profundo',
+      'Estampa de letras multicolor em seda e relevo',
+      'Impressão de alta definição resistente à lavagem',
+      'Gola alta de 3.2cm para look mais estruturado',
+      'Modelagem Boxy oversize levemente wider',
+      'Certificado ecológico de produção limpa',
     ],
-    materials: '100% Algodão Orgânico Penteado com Acabamento Amaciado.',
+    materials: '100% Algodão Orgânico Penteado Pesado com Acabamento Amaciado.',
     images: [
-      '/images/brand/image00026.jpeg',
-      '/images/brand/image00027.jpeg',
+      '/images/products/preto_letras_coloridas.jpeg',
+      '/images/products/preto_letras_coloridas_1.jpeg',
     ],
-    sizes: ['M', 'L', 'XL'],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    shopifyVariants: {
+      S: 54330222477678,
+      M: 54330222510446,
+      L: 54330222543214,
+      XL: 54330222575982,
+      '2XL': 54330222608750,
+    },
+  },
+  {
+    id: 'mlb-pdf-05',
+    name: 'T-shirt Branco — Letras Coloridas',
+    price: 40,
+    description:
+      'A versão branca da edição especial com letras coloridas. Fundo Off-White com explosão de cor — para quem quer brilhar sem esforço nas ruas e na praia.',
+    details: [
+      'Algodão Orgânico 280g/m² Off-White',
+      'Estampa de letras multicolor vibrante em seda',
+      'Impressão premium resistente ao sol e lavagem',
+      'Gola canelada clássica de 3cm',
+      'Modelagem Boxy Relaxed com ombros descaídos',
+      'Edição limitada da coleção de lançamento',
+    ],
+    materials: '100% Algodão Orgânico Penteado, amaciado com Enzimas Naturais.',
+    images: [
+      '/images/products/branco_letras_coloridas.jpeg',
+    ],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    shopifyVariants: {
+      S: 54330240926062,
+      M: 54330240958830,
+      L: 54330240991598,
+      XL: 54330241024366,
+      '2XL': 54330241057134,
+    },
+  },
+  {
+    id: 'mlb-pdf-06',
+    name: 'T-shirt Verde',
+    price: 40,
+    description:
+      'Verde Foxywear — a cor do oceano à distância. T-shirt em algodão orgânico verde que capta a essência da natureza costeira e o espírito livre da marca.',
+    details: [
+      'Algodão Orgânico 280g/m² tingido a Verde Costeiro',
+      'Estampa Foxywear em relevo Off-White contrastante',
+      'Tintura ecológica com mordentes naturais',
+      'Gola canelada de 3cm para look vintage',
+      'Modelagem Boxy Relaxed contemporânea',
+      'Produção sustentável, comércio justo',
+    ],
+    materials: '100% Algodão Orgânico Penteado Pré-encolhido, tintura ecológica.',
+    images: [
+      '/images/products/verde.jpeg',
+    ],
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    shopifyVariants: {
+      S: 54330187284846,
+      M: 54330187317614,
+      L: 54330187350382,
+      XL: 54330187383150,
+      '2XL': 54330187415918,
+    },
   },
 ];
 
@@ -146,6 +258,7 @@ function ProductSlide({
               <img
                 src={resolveImageUrl(product.images[0])}
                 alt={product.name}
+                loading="lazy"
                 className="w-full h-full object-cover select-none"
                 draggable="false"
               />
@@ -260,6 +373,7 @@ function ProductSlide({
             <img
               src={resolveImageUrl(product.images[0])}
               alt={product.name}
+              loading="lazy"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1.2s] ease-out select-none"
               draggable="false"
             />
@@ -398,9 +512,16 @@ export default function Collection({ onAddToCart, likedItems, onToggleLike }: Co
     loadProducts();
   }, []);
 
-  // Background colors corresponding to white, orange, and white again
-  const cardBgs = ['bg-[#F5F2ED]', 'bg-[#FF6321]', 'bg-[#F5F2ED]'];
-  const isDarkFlags = [false, true, false];
+  // Background colors cycling across the 6 products
+  const cardBgs = [
+    'bg-[#F5F2ED]',         // Preto — cream sand
+    'bg-[#FAF8F4]',         // Branco — pure light
+    'bg-[#E8DED1]',         // Bege — warm sand
+    'bg-[#1A1A1A]',         // Preto com Letras — midnight
+    'bg-[#FF6321]',         // Branco com Letras — sunset orange
+    'bg-[#2D4A3E]',         // Verde — deep coastal green
+  ];
+  const isDarkFlags = [false, false, false, true, true, true];
 
   useEffect(() => {
     const handleResize = () => {

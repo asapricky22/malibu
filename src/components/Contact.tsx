@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Briefcase, Sparkles, Send, CheckCircle, ArrowRight, CornerDownRight, Terminal, User, Cpu, Disc, RefreshCw, AlertTriangle, X, MessageSquare } from 'lucide-react';
 import { brandAmbientAudio } from '../utils/audio';
 
 const DEPARTMENTS = [
-  { id: "booking", label: "Booking & Shows", email: "booking@malibustudio.com" },
-  { id: "brand", label: "Parcerias & Collabs", email: "brand@malibustudio.com" },
-  { id: "mgmt", label: "Management & Imprensa", email: "mgmt@malibustudio.com" },
-  { id: "wholesale", label: "Venda por Atacado", email: "wholesale@malibustudio.com" }
+  { id: "booking", label: "Booking & Shows", email: "booking@foxywear.shop" },
+  { id: "brand", label: "Parcerias & Collabs", email: "brand@foxywear.shop" },
+  { id: "mgmt", label: "Management & Imprensa", email: "mgmt@foxywear.shop" },
+  { id: "wholesale", label: "Venda por Atacado", email: "wholesale@foxywear.shop" }
 ];
 
 interface ChatMessage {
@@ -19,6 +19,15 @@ interface ChatMessage {
 
 export default function Contact() {
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+
+  // Slideshow interval timer for contact images
+  useEffect(() => {
+    const contactTimer = setInterval(() => {
+      setActiveImageIdx(prev => (prev === 0 ? 1 : 0));
+    }, 5000);
+    return () => clearInterval(contactTimer);
+  }, []);
 
   // Conventional Form states
   const [name, setName] = useState('');
@@ -37,7 +46,7 @@ export default function Contact() {
     {
       id: 'welcome',
       sender: 'agent',
-      text: 'SALUT. Sou o Malibu Antigravity Agent. Corro em uma sandbox Linux isolada na Google Cloud. Posso simular códigos de logística, analisar tamanhos de roupa, criar conceitos de design ou bolar taglines premium para o streetwear. Pergunte-me qualquer coisa.'
+      text: 'SALUT. Sou o Foxywear Antigravity Agent. Corro em uma sandbox Linux isolada na Google Cloud. Posso simular códigos de logística, analisar tamanhos de roupa, criar conceitos de design ou bolar taglines premium para o streetwear. Pergunte-me qualquer coisa.'
     }
   ]);
   const [isAgentRunning, setIsAgentRunning] = useState(false);
@@ -57,7 +66,7 @@ export default function Contact() {
     }, 800);
 
     setTimeout(() => {
-      setResponseLog(prev => [...prev, "[SUCESSO]: Registro oficial concluído na rede Malibu CRM.", "[AGREGAÇÃO]: O agente João (Diretor de Parcerias) entrará em contato em até 48 horas."]);
+      setResponseLog(prev => [...prev, "[SUCESSO]: Registro oficial concluído na rede Foxywear CRM.", "[AGREGAÇÃO]: O agente João (Diretor de Parcerias) entrará em contato em até 48 horas."]);
       setIsSubmitting(false);
       setSubmitSuccess(true);
     }, 2000);
@@ -158,10 +167,10 @@ export default function Contact() {
               {/* Col 1 */}
               <div className="space-y-8">
                 <div>
-                  <h4 className="text-[10px] tracking-widest font-mono font-bold text-stone-400 uppercase mb-2">Booking & Shows</h4>
-                  <p className="text-xs text-stone-800 leading-normal font-sans">
-                    Katarine Goldstein<br />
-                    <a href="mailto:booking@malibustudio.com" className="font-semibold underline hover:text-[#FF6321] transition">booking@malibustudio.com</a>
+                  <h4 className="text-[10px] tracking-widest font-mono font-bold text-stone-400 uppercase mb-2">Brand & Produtos</h4>
+                  <p className="text-xs text-stone-850 leading-normal font-sans">
+                    Para assuntos de marca e produtos:<br />
+                    <a href="mailto:foxywear90@gmail.com" className="font-semibold underline text-[#FF6321] hover:text-[#e04e0e] transition">foxywear90@gmail.com</a>
                   </p>
                 </div>
 
@@ -173,32 +182,29 @@ export default function Contact() {
                     Portugal
                   </p>
                 </div>
-
-                <div>
-                  <h4 className="text-[10px] tracking-widest font-mono font-bold text-stone-400 uppercase mb-2">Studio Coord</h4>
-                  <p className="text-xs text-stone-850 leading-relaxed font-sans font-medium">
-                    34.0259° N,<br />
-                    118.7798° W<br />
-                    Lisbon Node
-                  </p>
-                </div>
               </div>
 
               {/* Col 2 */}
               <div className="space-y-8">
                 <div>
-                  <h4 className="text-[10px] tracking-widest font-mono font-bold text-stone-400 uppercase mb-2">General inquiries</h4>
-                  <p className="text-xs text-stone-800 leading-normal font-sans font-medium">
-                    <a href="mailto:info@malibustudio.com" className="underline hover:text-[#FF6321] transition">info@malibustudio.com</a><br />
-                    +351 21 827 9309
+                  <h4 className="text-[10px] tracking-widest font-mono font-bold text-stone-400 uppercase mb-2">Shows & Parcerias</h4>
+                  <p className="text-xs text-stone-850 leading-normal font-sans font-medium">
+                    Benito Da Luz<br />
+                    <a href="tel:+2389961279" className="hover:text-[#FF6321] transition">+238 996 12 79</a>
                   </p>
-                </div>
-
-                <div>
-                  <h4 className="text-[10px] tracking-widest font-mono font-bold text-stone-400 uppercase mb-2">Management & Press</h4>
-                  <p className="text-xs text-stone-800 leading-normal font-sans font-medium">
-                    <a href="mailto:mgmt@malibustudio.com" className="underline hover:text-[#FF6321] transition">mgmt@malibustudio.com</a>
-                  </p>
+                  <div className="mt-3">
+                    <a 
+                      href="https://wa.me/2389961279" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#25D366] hover:bg-[#20ba5a] text-white text-[10px] font-bold tracking-widest uppercase rounded-full transition duration-300 shadow-sm cursor-pointer hover:scale-[1.03]"
+                    >
+                      <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                        <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984a9.96 9.96 0 001.33 4.982L2 22l5.233-1.371a9.936 9.936 0 004.779 1.218h.004c5.505 0 9.987-4.478 9.989-9.984a9.94 9.94 0 00-2.925-7.064A9.923 9.923 0 0012.012 2zm5.835 14.126c-.32.9-1.859 1.749-2.54 1.835-.619.078-1.24.115-1.856-.07-.406-.123-.915-.285-1.564-.564-2.756-1.185-4.542-3.957-4.681-4.143-.14-.186-1.12-1.488-1.12-2.838 0-1.35.705-2.012.956-2.287.25-.274.55-.343.73-.343.18 0 .36.002.518.01.163.007.382-.062.6.463.226.541.776 1.892.842 2.029.066.137.11.298.02.48-.09.18-.135.29-.27.447-.135.156-.285.348-.407.467-.136.13-.277.27-.12.54.156.27.693 1.14 1.484 1.842.8.711 1.485.932 1.792 1.07.31.137.49.117.674-.088.185-.205.787-.914.997-1.229.21-.315.42-.266.71-.157.292.11 1.853.874 2.17 1.033.317.16.53.238.6.36.07.12.07.7-.25 1.602z"/>
+                      </svg>
+                      Contatar Benito
+                    </a>
+                  </div>
                 </div>
 
                 <div>
@@ -230,13 +236,20 @@ export default function Contact() {
           </div>
         </div>
 
-        {/* RIGHT PANEL: Architecture minimal photograph (5 columns) */}
-        <div className="lg:col-span-5 h-[400px] lg:h-auto min-h-[450px] relative overflow-hidden rounded-2xl border border-stone-200/60 shadow-lg">
-          <img
-            src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=600&auto=format&fit=crop"
-            alt="Minimalist Beach Villa Interior"
-            className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-          />
+        {/* RIGHT PANEL: Slide loops of contact images (5 columns) */}
+        <div className="lg:col-span-5 h-[400px] lg:h-auto min-h-[450px] relative overflow-hidden rounded-2xl border border-stone-200/60 shadow-lg bg-stone-100">
+          <AnimatePresence mode="popLayout">
+            <motion.img
+              key={activeImageIdx}
+              src={activeImageIdx === 0 ? "/images/contact_1.jpeg" : "/images/contact_2.jpeg"}
+              alt="Foxywear Malibu Lookbook"
+              initial={{ opacity: 0, scale: 1.03 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.8, ease: "easeInOut" }}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          </AnimatePresence>
           <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent pointer-events-none" />
         </div>
 
@@ -273,7 +286,7 @@ export default function Contact() {
                 <div className="flex items-center gap-2">
                   <Terminal className="w-5 h-5 text-[#FF6321]" />
                   <span className="font-mono font-bold text-xs uppercase tracking-widest text-white">
-                    Central de Comunicação Malibu
+                    Central de Comunicação Foxywear
                   </span>
                 </div>
                 
@@ -390,7 +403,7 @@ export default function Contact() {
                               <textarea
                                 required
                                 rows={5}
-                                placeholder="Gostaria de agendar Malibu para a inauguração ou propor collabs..."
+                                placeholder="Gostaria de agendar Foxywear para a inauguração ou propor collabs..."
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
                                 className="w-full bg-stone-900/60 border border-stone-800 focus:border-white/50 focus:ring-1 focus:ring-white rounded-xl p-4 text-xs text-white placeholder-stone-650 focus:outline-none transition"

@@ -1,55 +1,61 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, MapPin, Ticket, Check, ArrowRight, User, AlertCircle, Sparkles, X, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Ticket, Check, ArrowRight, User, AlertCircle, Sparkles, X, ChevronRight, Bell } from 'lucide-react';
 import { TourEvent } from '../types';
 import { brandAmbientAudio } from '../utils/audio';
 import { fetchEventsFromSupabase, resolveImageUrl } from '../utils/supabase';
 
-const TOUR_DATES: TourEvent[] = [
+type ExtendedEvent = TourEvent & { isPast?: boolean; isComingSoon?: boolean };
+
+const TOUR_DATES: ExtendedEvent[] = [
   {
     id: "evt-01",
-    title: "Malibu — Sunset Ritual & Debut",
-    location: "Comporta Coast, Portugal",
-    venue: "Sublime Beach Deck",
-    date: "12 Julho, 2026",
-    time: "17:00 • 22:00",
-    status: 'few-left',
-    price: 45,
-    banner: "/images/malibu_sunset_beach_1780414213122.png"
+    title: "Agenda Junho 2026",
+    location: "Santo Antão · Paris · CVMA",
+    venue: "Múltiplos locais",
+    date: "06 – 28 Junho, 2026",
+    time: "Várias sessões",
+    status: 'sold-out',
+    price: 0,
+    banner: "/images/event_1.jpg",
+    isPast: true,
   },
   {
     id: "evt-02",
-    title: "Sartorial Sound & Sand Showcase",
-    location: "Ibiza Calas, Espanha",
-    venue: "Beso Coves Arena",
-    date: "08 Agosto, 2026",
-    time: "18:00 • 02:00",
-    status: 'available',
-    price: 55,
-    banner: "/images/malibu_stage_event_1780414265295.png"
+    title: "I Love Soncent — In Paris",
+    location: "Champigny, Paris, França",
+    venue: "Salle La Rome Antique",
+    date: "20 Junho, 2026",
+    time: "22H00 • 05H00",
+    status: 'sold-out',
+    price: 30,
+    banner: "/images/event_2.jpg",
+    isPast: true,
   },
   {
     id: "evt-03",
-    title: "Ocean Waves Live — Album Release",
-    location: "Cliffs of Malibu, Califórnia",
-    venue: "The Sunset Overlook Stage",
-    date: "28 Agosto, 2026",
-    time: "16:00 • 20:30",
-    status: 'available',
-    price: 75,
-    banner: "/images/malibu_artist_look_1780414247305.png"
+    title: "Festa São Pedro 2026",
+    location: "Chã de Igreja, Santo Antão",
+    venue: "Polivalente Chã de Igreja",
+    date: "28 Junho, 2026",
+    time: "A partir das 21H00",
+    status: 'sold-out',
+    price: 800,
+    banner: "/images/event_3.jpg",
+    isPast: true,
   },
   {
     id: "evt-04",
-    title: "Eco Wave Experience Finale",
-    location: "Copacabana Reserve, Brasil",
-    venue: "Arpoador Private Deck",
-    date: "05 Setembro, 2026",
-    time: "16:00 • 22:00",
-    status: 'sold-out',
-    price: 35,
-    banner: "/images/malibu_tshirt_detail_1780414231898.png"
-  }
+    title: "Novos Eventos a Caminho",
+    location: "A anunciar",
+    venue: "TBA",
+    date: "Em breve",
+    time: "—",
+    status: 'available',
+    price: 0,
+    banner: "",
+    isComingSoon: true,
+  },
 ];
 
 export default function Events() {
@@ -182,13 +188,10 @@ export default function Events() {
           <div className="text-left space-y-2">
             <span className="text-xs uppercase font-mono tracking-[0.3em] text-[#FF6321] font-bold block">Tour &amp; Desfiles</span>
             <h2 className="text-2xl sm:text-5xl font-serif font-black italic text-[#1A1A1A] tracking-tight leading-none uppercase">
-              Rituais de Lançamento
+              Shows & Eventos
             </h2>
             <div className="w-16 h-1 bg-[#FF6321] mt-2 rounded" />
           </div>
-          <p className="max-w-md text-stone-600 text-sm font-light leading-relaxed text-left hidden sm:block">
-            Reunindo moda e música sob o céu do pôr do sol. Cada evento combina a revelação da t-shirt, set live analógico por Malibu e instalações estéticas sensoriais.
-          </p>
         </div>
 
         {/* CALENDAR POSTER LAYOUT (Desktop & Mobile Swipe versions) */}
@@ -218,6 +221,7 @@ export default function Events() {
                         <img 
                           src={resolveImageUrl(evt.banner)} 
                           alt={evt.title} 
+                          loading="lazy"
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
@@ -283,26 +287,79 @@ export default function Events() {
         ) : (
           /* DESKTOP: Festival Poster Grid */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {eventsList.map((evt) => {
+            {(eventsList as ExtendedEvent[]).map((evt) => {
               const isSoldOut = evt.status === 'sold-out';
+              const isPast = (evt as ExtendedEvent).isPast ?? false;
+              const isComingSoon = (evt as ExtendedEvent).isComingSoon ?? false;
+
+              /* ── COMING SOON CARD ── */
+              if (isComingSoon) return (
+                <motion.div key={evt.id}
+                  initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                  transition={{ delay: 0.35 }}
+                  className="group relative rounded-2xl overflow-hidden shadow-lg border-2 border-dashed border-[#FF6321]/35 flex flex-col items-center justify-center h-[480px] bg-[#FAF8F5] cursor-default"
+                >
+                  {/* animated background glow */}
+                  <motion.div
+                    animate={{ opacity: [0.06, 0.16, 0.06], scale: [1, 1.2, 1] }}
+                    transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                    className="absolute inset-0 rounded-2xl pointer-events-none"
+                    style={{ background: 'radial-gradient(circle at 50% 50%, rgba(255,99,33,0.12) 0%, transparent 70%)' }}
+                  />
+                  {/* corner accents */}
+                  <div className="absolute top-4 left-4 w-5 h-5 border-t-2 border-l-2 border-[#FF6321]/35 rounded-tl" />
+                  <div className="absolute top-4 right-4 w-5 h-5 border-t-2 border-r-2 border-[#FF6321]/35 rounded-tr" />
+                  <div className="absolute bottom-4 left-4 w-5 h-5 border-b-2 border-l-2 border-[#FF6321]/35 rounded-bl" />
+                  <div className="absolute bottom-4 right-4 w-5 h-5 border-b-2 border-r-2 border-[#FF6321]/35 rounded-br" />
+
+                  <div className="relative z-10 flex flex-col items-center text-center px-8">
+                    <motion.div
+                      animate={{ scale: [1, 1.1, 1], opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                      className="w-20 h-20 rounded-full bg-[#FF6321]/10 border border-[#FF6321]/25 flex items-center justify-center mb-6"
+                    >
+                      <Sparkles className="w-8 h-8 text-[#FF6321]" />
+                    </motion.div>
+                    <span className="text-[9px] font-mono uppercase tracking-[0.35em] text-[#FF6321] font-bold block mb-3">Em Breve</span>
+                    <h4 className="text-xl font-serif font-black italic text-[#1A1A1A] uppercase leading-tight mb-3">
+                      Novos Eventos<br/>a Caminho
+                    </h4>
+                    <p className="text-stone-400 text-xs leading-relaxed mb-7">
+                      Fique atento — novos concertos e aparições da Josslyn serão anunciados em breve.
+                    </p>
+                    <motion.div
+                      animate={{ y: [0, 5, 0] }} transition={{ duration: 2, repeat: Infinity }}
+                      className="flex items-center gap-1.5 text-[#FF6321] text-[10px] font-bold font-mono uppercase tracking-wider border border-[#FF6321]/30 px-4 py-2 rounded-full"
+                    >
+                      <Bell className="w-3.5 h-3.5" /> Activar Alertas
+                    </motion.div>
+                  </div>
+                </motion.div>
+              );
+
+              /* ── PAST EVENT CARD (grayscale) ── */
+              /* ── REGULAR / PAST EVENT CARD ── */
               return (
                 <div
                   key={evt.id}
                   className={`group relative rounded-2xl overflow-hidden shadow-lg border border-black/5 flex flex-col justify-between h-[480px] bg-[#FAF8F5] transition-all duration-500 ${
-                    isSoldOut ? 'opacity-65' : 'hover:shadow-2xl'
+                    isPast ? 'cursor-default' : isSoldOut ? 'opacity-65' : 'hover:shadow-2xl'
                   }`}
                 >
                   {/* Poster Image Background */}
                   <div className="absolute inset-0 z-0">
-                    <img 
-                      src={resolveImageUrl(evt.banner)} 
-                      alt={evt.title} 
-                      className="w-full h-full object-cover transition-all duration-[1.5s] ease-out group-hover:scale-105 group-hover:grayscale-0 grayscale-[40%] contrast-[1.1]"
+                    <img
+                      src={resolveImageUrl(evt.banner)}
+                      alt={evt.title}
+                      loading="lazy"
+                      className={`w-full h-full object-cover transition-all duration-[1.5s] ease-out ${
+                        isPast
+                          ? 'grayscale brightness-[0.55] contrast-[1.1]'
+                          : 'group-hover:scale-105 group-hover:grayscale-0 grayscale-[40%] contrast-[1.1]'
+                      }`}
                     />
-                    {/* Gradient overlay overlaying the text */}
                     <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-900/30 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-300" />
-                    {/* Warm ambient filter */}
-                    <div className="absolute inset-0 bg-[#FF6321]/5 mix-blend-color-burn pointer-events-none" />
+                    {!isPast && <div className="absolute inset-0 bg-[#FF6321]/5 mix-blend-color-burn pointer-events-none" />}
                   </div>
 
                   {/* Poster Header Tag (Date & status) */}
@@ -310,20 +367,26 @@ export default function Events() {
                     <span className="text-[9px] font-mono uppercase font-bold tracking-widest bg-white/20 backdrop-blur-sm border border-white/25 text-white px-2.5 py-1 rounded">
                       {evt.date}
                     </span>
-                    <span className={`text-[8px] font-mono uppercase tracking-widest font-black px-2 py-0.5 rounded ${
-                      isSoldOut 
-                        ? 'bg-white/10 text-white/50 border border-white/10'
-                        : evt.status === 'few-left'
-                          ? 'bg-rose-500 text-white'
-                          : 'bg-[#FF6321] text-white animate-pulse'
-                    }`}>
-                      {isSoldOut ? 'Esgotado' : evt.status === 'few-left' ? 'Poucos Bilhetes' : 'Reservas Abertas'}
-                    </span>
+                    {isPast ? (
+                      <span className="text-[8px] font-mono uppercase tracking-widest font-black px-2 py-0.5 rounded bg-white/10 text-white/50 border border-white/15">
+                        Evento Passado
+                      </span>
+                    ) : (
+                      <span className={`text-[8px] font-mono uppercase tracking-widest font-black px-2 py-0.5 rounded ${
+                        isSoldOut
+                          ? 'bg-white/10 text-white/50 border border-white/10'
+                          : evt.status === 'few-left'
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-[#FF6321] text-white animate-pulse'
+                      }`}>
+                        {isSoldOut ? 'Esgotado' : evt.status === 'few-left' ? 'Poucos Bilhetes' : 'Reservas Abertas'}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Poster Footer (Title, price & actions slide up) */}
+                  {/* Poster Footer */}
                   <div className="relative z-10 p-6 text-left text-white space-y-4">
-                    <div className="space-y-1.5 transform translate-y-3 group-hover:translate-y-0 transition-transform duration-500 ease-out">
+                    <div className={`space-y-1.5 transform ${isPast ? '' : 'translate-y-3 group-hover:translate-y-0'} transition-transform duration-500 ease-out`}>
                       <h3 className="font-serif font-black italic text-xl sm:text-2xl uppercase leading-none tracking-tight">
                         {evt.title}
                       </h3>
@@ -335,30 +398,39 @@ export default function Events() {
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between pt-4 border-t border-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-75">
-                      <div>
-                        <span className="text-[8px] uppercase font-mono tracking-wider text-white/40 block">Ingresso Único</span>
-                        <span className="text-xl font-serif font-black text-white">{evt.price},00€</span>
+                    {isPast ? (
+                      /* Past: show "ended" note always visible */
+                      <div className="pt-4 border-t border-white/10">
+                        <p className="text-white/35 text-[10px] font-mono uppercase tracking-widest italic">
+                          Este evento já decorreu
+                        </p>
                       </div>
-                      
-                      <button
-                        disabled={isSoldOut}
-                        onClick={() => handleBookTicket(evt)}
-                        className={`py-2.5 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 flex items-center gap-1.5 cursor-pointer shadow-md ${
-                          isSoldOut
-                            ? 'bg-white/10 text-white/30 border border-white/5 cursor-not-allowed'
-                            : 'bg-[#FF6321] text-white orange-glow hover:bg-white hover:text-[#FF6321]'
-                        }`}
-                      >
-                        <Ticket className="w-3.5 h-3.5" /> 
-                        {isSoldOut ? 'Esgotado' : 'Comprar'}
-                      </button>
-                    </div>
+                    ) : (
+                      <div className="flex items-center justify-between pt-4 border-t border-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-75">
+                        <div>
+                          <span className="text-[8px] uppercase font-mono tracking-wider text-white/40 block">Ingresso Único</span>
+                          <span className="text-xl font-serif font-black text-white">{evt.price},00€</span>
+                        </div>
+                        <button
+                          disabled={isSoldOut}
+                          onClick={() => handleBookTicket(evt)}
+                          className={`py-2.5 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 flex items-center gap-1.5 cursor-pointer shadow-md ${
+                            isSoldOut
+                              ? 'bg-white/10 text-white/30 border border-white/5 cursor-not-allowed'
+                              : 'bg-[#FF6321] text-white orange-glow hover:bg-white hover:text-[#FF6321]'
+                          }`}
+                        >
+                          <Ticket className="w-3.5 h-3.5" />
+                          {isSoldOut ? 'Esgotado' : 'Comprar'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
+
         )}
       </div>
 

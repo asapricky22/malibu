@@ -7,6 +7,8 @@ export interface Product {
   materials: string;
   images: string[];
   sizes: string[];
+  /** Maps size label (e.g. "S") to Shopify variant ID for direct checkout */
+  shopifyVariants?: Record<string, number>;
 }
 
 export interface TourEvent {

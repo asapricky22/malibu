@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, Menu, X, Trash2, Heart, ShieldCheck, CreditCard, Sparkles, Check } from 'lucide-react';
+import { ShoppingBag, Menu, X, Trash2, Heart, ShieldCheck, CreditCard, Sparkles, Check, ExternalLink } from 'lucide-react';
 import { Product, CartItem } from '../types';
 import { brandAmbientAudio } from '../utils/audio';
 import { resolveImageUrl } from '../utils/supabase';
+import { buildShopifyCartUrl } from './Collection';
 
 interface HeaderProps {
   cart: CartItem[];
@@ -30,12 +31,7 @@ export default function Header({
   
   // Checkout flow states inside Cart Drawer
   const [checkoutStep, setCheckoutStep] = useState<'cart' | 'shipping' | 'success'>('cart');
-  const [shippingName, setShippingName] = useState('');
-  const [shippingAddress, setShippingAddress] = useState('');
-  const [shippingCity, setShippingCity] = useState('');
-  const [shippingZip, setShippingZip] = useState('');
-  const [paymentOption, setPaymentOption] = useState<'card' | 'mbway' | 'paypal'>('card');
-  const [checkoutSerial, setCheckoutSerial] = useState('');
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   // Track page scroll to toggle background coloring of Header
   useEffect(() => {
@@ -60,14 +56,34 @@ export default function Header({
     setCheckoutStep('cart');
   };
 
-  const handleConfirmShipping = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!shippingName || !shippingAddress || !shippingCity || !shippingZip) return;
+  const handleShopifyCheckout = () => {
     brandAmbientAudio.playGuitarSwell();
-    
-    // Simulate order placement
-    setCheckoutStep('success');
-    setCheckoutSerial(`MLB-ORD-${Math.floor(100000 + Math.random() * 900000)}`);
+    setIsRedirecting(true);
+
+    // Build Shopify cart items from the local cart
+    const shopifyItems: { variantId: number; quantity: number }[] = [];
+    for (const item of cart) {
+      const variantId = item.product.shopifyVariants?.[item.selectedSize];
+      if (variantId) {
+        shopifyItems.push({ variantId, quantity: item.quantity });
+      } else {
+        // Fallback: open the product page on Shopify store if variant ID is unknown
+        console.warn('No Shopify variant ID found for', item.product.name, item.selectedSize);
+      }
+    }
+
+    if (shopifyItems.length > 0) {
+      const shopifyUrl = buildShopifyCartUrl(shopifyItems);
+      // Small delay for UX feedback, then redirect
+      setTimeout(() => {
+        window.open(shopifyUrl, '_blank', 'noopener,noreferrer');
+        setIsRedirecting(false);
+      }, 600);
+    } else {
+      setIsRedirecting(false);
+      // Fallback: go to Shopify store homepage
+      window.open('https://foxywear-store.myshopify.com', '_blank', 'noopener,noreferrer');
+    }
   };
 
   const handleResetCheckout = () => {
@@ -75,10 +91,6 @@ export default function Header({
     onClearCart();
     setCartOpen(false);
     setCheckoutStep('cart');
-    setShippingName('');
-    setShippingAddress('');
-    setShippingCity('');
-    setShippingZip('');
   };
 
   return (
@@ -91,32 +103,53 @@ export default function Header({
       }`}>
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
           
-          {/* Logo / Launcher Mark */}
+          {/* Logo / Launcher Mark - Dynamic responsive sizing */}
           <button 
             onClick={() => handleLinkClick('hero')}
-            className="flex items-center gap-2 cursor-pointer group text-left"
+            className={`flex items-center gap-2 cursor-pointer group text-left transition-all duration-350 ${
+              scrolled ? 'h-10 sm:h-12' : 'h-16 sm:h-20 lg:h-24'
+            }`}
           >
-            <span className="text-2xl font-serif italic tracking-[0.1em] font-bold text-[#1A1A1A] transition duration-350 group-hover:text-[#FF6321]">
-              MALIBU
-            </span>
+            <img 
+              src="/images/foxywear_logo.png" 
+              alt="Foxywear Logo" 
+              className={`h-full w-auto object-contain transition-all duration-350 group-hover:scale-105 ${
+                scrolled ? 'invert-0' : 'invert brightness-[10]'
+              }`}
+            />
             <span className="h-1.5 w-1.5 rounded-full bg-[#FF6321] animate-pulse hidden sm:inline" />
           </button>
 
-          {/* Core Desktop Navigation links */}
-          <nav className="hidden md:flex items-center gap-8 text-[11px] font-sans tracking-[0.2em] font-medium uppercase text-[#1A1A1A]/85">
+          {/* Core Desktop Navigation links: Apple-style floating glassmorphic island */}
+          <nav className={`hidden md:flex items-center gap-7 text-[10px] font-sans tracking-[0.25em] font-bold uppercase transition-all duration-350 px-8 py-3 rounded-full border backdrop-blur-md ${
+            scrolled 
+              ? 'bg-black/5 text-[#1A1A1A]/85 border-black/5 shadow-sm' 
+              : 'bg-white/10 text-white/95 border-white/10 shadow-lg'
+          }`}>
             {['sobre', 'colecao', 'eventos', 'musica', 'contacto'].map((sec) => (
               <button
                 key={sec}
                 onClick={() => handleLinkClick(sec)}
-                className={`transition-all duration-200 cursor-pointer hover:text-[#FF6321] relative pb-1 ${
-                  activeSection === sec ? 'text-[#FF6321] font-bold' : ''
+                className={`transition-all duration-200 cursor-pointer hover:text-[#FF6321] relative pb-0.5 ${
+                  activeSection === sec ? 'text-[#FF6321]' : ''
                 }`}
               >
-                {sec === 'colecao' ? 'Coleção' : sec === 'musica' ? 'Música' : sec === 'sobre' ? 'Malibu Collection' : sec}
+                {sec === 'colecao' 
+                  ? 'Coleção' 
+                  : sec === 'musica' 
+                    ? 'Música' 
+                    : sec === 'sobre' 
+                      ? 'Foxywear Collection' 
+                      : sec === 'eventos'
+                        ? 'Eventos'
+                        : sec === 'contacto'
+                          ? 'Contacto'
+                          : sec
+                }
                 {activeSection === sec && (
                   <motion.div 
                     layoutId="activeIndicator" 
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF6321] rounded"
+                    className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#FF6321] rounded"
                     transition={{ type: "spring", stiffness: 350, damping: 30 }}
                   />
                 )}
@@ -125,11 +158,17 @@ export default function Header({
           </nav>
 
           {/* Quick Access Actions (Cart, Whishlist, Burger) */}
-          <div className="flex items-center gap-4 text-[#1A1A1A]">
+          <div className={`flex items-center gap-4 transition-colors duration-350 ${
+            scrolled ? 'text-[#1A1A1A]' : 'text-white'
+          }`}>
             
             {/* Whishlist quick counter indicator */}
             {likedItemsCount > 0 && (
-              <span className="text-[10px] bg-red-100 text-red-600 px-2.5 py-1 rounded-full border border-red-200 font-mono tracking-tight hidden sm:flex items-center gap-1.5">
+              <span className={`text-[10px] px-2.5 py-1 rounded-full border font-mono tracking-tight hidden sm:flex items-center gap-1.5 ${
+                scrolled
+                  ? 'bg-red-100 text-red-600 border-red-200'
+                  : 'bg-red-500/20 text-red-300 border-red-500/30 backdrop-blur-sm'
+              }`}>
                 <Heart className="w-3 h-3 fill-current" /> {likedItemsCount} SAVED
               </span>
             )}
@@ -137,12 +176,18 @@ export default function Header({
             {/* Shopping Bag Button Controls */}
             <button
               onClick={handleOpenCart}
-              className="p-2.5 bg-white/70 hover:bg-[#FF6321]/15 text-[#1A1A1A] border border-black/10 rounded-full transition relative cursor-pointer"
+              className={`p-2.5 border rounded-full transition relative cursor-pointer ${
+                scrolled 
+                  ? 'bg-white/70 text-[#1A1A1A] border-black/10 hover:bg-[#FF6321]/15' 
+                  : 'bg-white/10 text-white border-white/20 hover:bg-[#FF6321]/30 backdrop-blur-sm shadow-md'
+              }`}
               title="Sacola de Compras"
             >
               <ShoppingBag className="w-4.5 h-4.5" />
               {totalItemsCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#FF6321] text-white rounded-full text-[9px] font-mono flex items-center justify-center border-2 border-[#F5F2ED] animate-[bounce_1s_ease_1]">
+                <span className={`absolute -top-1 -right-1 w-5 h-5 bg-[#FF6321] text-white rounded-full text-[9px] font-mono flex items-center justify-center border-2 animate-[bounce_1s_ease_1] ${
+                  scrolled ? 'border-[#F5F2ED]' : 'border-[#1A1A1A]'
+                }`}>
                   {totalItemsCount}
                 </span>
               )}
@@ -178,14 +223,27 @@ export default function Header({
                   className="hover:text-[#FF6321] transition text-left cursor-pointer flex items-baseline gap-4 py-2 border-b border-black/5"
                 >
                   <span className="text-[10px] font-mono text-stone-400">0{i+1}.</span>
-                  <span>{sec === 'colecao' ? 'Coleção' : sec === 'musica' ? 'Música' : sec === 'sobre' ? 'Malibu Collection' : sec}</span>
+                  <span>
+                    {sec === 'colecao' 
+                      ? 'Coleção' 
+                      : sec === 'musica' 
+                        ? 'Música' 
+                        : sec === 'sobre' 
+                          ? 'Foxywear Collection' 
+                          : sec === 'eventos'
+                            ? 'Eventos'
+                            : sec === 'contacto'
+                              ? 'Contacto'
+                              : sec
+                    }
+                  </span>
                 </button>
               ))}
             </div>
 
             <div className="pt-8 text-stone-500 text-xs font-mono space-y-1.5 text-left border-t border-black/5">
-              <span>CONTATO COMERCIAL: INFO@MALIBUSTUDIO.COM</span>
-              <span>© {new Date().getFullYear()} MALIBU ESTÚDIO. DIREITOS RESERVADOS.</span>
+              <span>CONTACTO COMERCIAL: FOXYWEAR90@GMAIL.COM</span>
+              <span>© {new Date().getFullYear()} FOXYWEAR ESTÚDIO. DIREITOS RESERVADOS.</span>
             </div>
           </motion.div>
         )}
@@ -242,7 +300,7 @@ export default function Header({
                     </div>
                     <h4 className="text-base font-bold text-stone-950 uppercase tracking-wide">Sua Sacola está vazia</h4>
                     <p className="text-stone-550 text-xs max-w-xs font-light leading-relaxed">
-                      Parece que ainda não adicionou nenhum item da primeira coleção de t-shirts da Malibu. Navegue abaixo e explore!
+                      Parece que ainda não adicionou nenhum item da primeira coleção de t-shirts da Foxywear. Navegue abaixo e explore!
                     </p>
                     <button
                       onClick={() => { brandAmbientAudio.playGuitarSwell(); setCartOpen(false); onNavigate('colecao'); }}
@@ -301,142 +359,7 @@ export default function Header({
                   </div>
                 )}
 
-                {/* 3. CART SHIPPING DETAILS PANELFORM */}
-                {cart.length > 0 && checkoutStep === 'shipping' && (
-                  <form onSubmit={handleConfirmShipping} className="space-y-4 text-left">
-                    <span className="text-[10px] font-mono tracking-widest text-stone-500 uppercase font-bold block mb-2">Informação de Envio e Pagamento</span>
-                    
-                    <div className="space-y-3">
-                      <div>
-                        <span className="text-[9px] font-mono text-stone-550 uppercase block mb-1">Nome Destinatário *</span>
-                        <input
-                          type="text"
-                          required
-                          placeholder="ex: Carlos Vasconcelos"
-                          value={shippingName}
-                          onChange={(e) => setShippingName(e.target.value)}
-                          className="w-full bg-stone-50 border border-stone-200 focus:border-stone-400 rounded-xl px-4 py-3 text-xs focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <span className="text-[9px] font-mono text-stone-550 uppercase block mb-1">Endereço Residencial *</span>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Rua, número e andar"
-                          value={shippingAddress}
-                          onChange={(e) => setShippingAddress(e.target.value)}
-                          className="w-full bg-stone-50 border border-stone-200 focus:border-stone-400 rounded-xl px-4 py-3 text-xs focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <span className="text-[9px] font-mono text-stone-550 uppercase block mb-1">Cidade *</span>
-                          <input
-                            type="text"
-                            required
-                            placeholder="ex: Lisboa"
-                            value={shippingCity}
-                            onChange={(e) => setShippingCity(e.target.value)}
-                            className="w-full bg-stone-50 border border-stone-200 focus:border-stone-400 rounded-xl px-4 py-3 text-xs focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <span className="text-[9px] font-mono text-stone-550 uppercase block mb-1">Código Postal *</span>
-                          <input
-                            type="text"
-                            required
-                            placeholder="ex: 1000-001"
-                            value={shippingZip}
-                            onChange={(e) => setShippingZip(e.target.value)}
-                            className="w-full bg-stone-50 border border-stone-200 focus:border-stone-400 rounded-xl px-4 py-3 text-xs focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Method Payment choice grids */}
-                    <div className="pt-2 space-y-2">
-                      <span className="text-[9px] font-mono text-stone-550 uppercase block mb-1.5">Canal de Pagamento</span>
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => { brandAmbientAudio.playGuitarSwell(); setPaymentOption('card'); }}
-                          className={`p-3.5 rounded-xl border text-center text-xs font-semibold transition cursor-pointer flex flex-col items-center gap-1 ${
-                            paymentOption === 'card' ? 'bg-stone-900 text-white border-stone-900 shadow' : 'bg-stone-50 border-stone-200 hover:border-stone-350 text-stone-700'
-                          }`}
-                        >
-                          <CreditCard className="w-4 h-4" /> Card
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { brandAmbientAudio.playGuitarSwell(); setPaymentOption('mbway'); }}
-                          className={`p-3.5 rounded-xl border text-center text-xs font-semibold transition cursor-pointer flex flex-col items-center gap-1 ${
-                            paymentOption === 'mbway' ? 'bg-stone-900 text-white border-stone-900 shadow' : 'bg-stone-50 border-stone-200 hover:border-stone-350 text-stone-700'
-                          }`}
-                        >
-                          <ShoppingBag className="w-4 h-4" /> MBWay
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { brandAmbientAudio.playGuitarSwell(); setPaymentOption('paypal'); }}
-                          className={`p-3.5 rounded-xl border text-center text-xs font-semibold transition cursor-pointer flex flex-col items-center gap-1 ${
-                            paymentOption === 'paypal' ? 'bg-stone-900 text-white border-stone-900 shadow' : 'bg-stone-50 border-stone-200 hover:border-stone-350 text-stone-700'
-                          }`}
-                        >
-                          <Trash2 className="w-4 h-4" /> PayPal
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-orange-650 text-white font-bold rounded-xl text-xs uppercase tracking-widest shadow hover:scale-[1.01] active:scale-[0.99] transition duration-300 cursor-pointer mt-4"
-                    >
-                      Finalizar Compra ({cartSubtotal}€)
-                    </button>
-                  </form>
-                )}
-
-                {/* 4. CHECKOUT SUCCESS SCREEN PASS BOARD */}
-                {checkoutStep === 'success' && (
-                  <div className="h-full flex flex-col justify-center items-center text-center space-y-6 py-8">
-                    <div className="w-16 h-16 bg-emerald-50 rounded-full border border-emerald-200 flex items-center justify-center text-emerald-600 animate-pulse">
-                      <Check className="w-8 h-8" />
-                    </div>
-
-                    <div className="space-y-2 text-left bg-stone-50 p-5 rounded-2xl border border-stone-150">
-                      <h4 className="text-base font-bold text-center text-stone-950 uppercase tracking-wide">Encomenda Efetuada!</h4>
-                      <p className="text-stone-550 text-xxs leading-relaxed font-light mt-1">
-                        Sua ordem foi processada e está agendada para envio internacional expresso grátis de alfândega.
-                      </p>
-                      
-                      <div className="border-t border-stone-200 pt-3 mt-3 grid grid-cols-2 gap-2 text-xxs font-mono text-stone-500">
-                        <div>
-                          <span>ID Compra</span>
-                          <span className="block font-bold text-stone-850 mt-0.5">{checkoutSerial}</span>
-                        </div>
-                        <div>
-                          <span>Destinatário</span>
-                          <span className="block font-bold text-stone-850 mt-0.5 truncate">{shippingName}</span>
-                        </div>
-                        <div className="col-span-2">
-                          <span>Endereço de Entrega</span>
-                          <span className="block font-bold text-stone-850 mt-0.5">{shippingAddress}, {shippingCity} ({shippingZip})</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={handleResetCheckout}
-                      className="py-3 px-8 bg-stone-900 hover:bg-orange-550 hover:shadow-lg text-white rounded-xl font-bold tracking-widest uppercase text-xs transition duration-300 cursor-pointer"
-                    >
-                      Agradecemos a Preferência!
-                    </button>
-                  </div>
-                )}
+                {/* Shopify handles checkout — no local shipping form needed */}
 
               </div>
 
@@ -463,12 +386,42 @@ export default function Header({
                   </div>
 
                   {checkoutStep === 'cart' && (
-                    <button
-                      onClick={() => { brandAmbientAudio.playGuitarSwell(); setCheckoutStep('shipping'); }}
-                      className="w-full py-3.5 bg-stone-950 hover:bg-orange-550 text-white font-bold rounded-xl text-xs uppercase tracking-widest transition duration-300 cursor-pointer text-center flex items-center justify-center gap-2 shadow"
-                    >
-                      Proceder para Checkout <Sparkles className="w-4 h-4 text-orange-400 animate-pulse" />
-                    </button>
+                    <>
+                      <button
+                        onClick={handleShopifyCheckout}
+                        disabled={isRedirecting}
+                        className="w-full py-4 font-black rounded-xl text-sm uppercase tracking-widest transition-all duration-300 cursor-pointer text-center flex items-center justify-center gap-2.5 shadow-lg disabled:opacity-70 relative overflow-hidden group"
+                        style={{
+                          background: 'linear-gradient(135deg, #FF6321 0%, #FF8C00 50%, #FF6321 100%)',
+                          backgroundSize: '200% 200%',
+                          boxShadow: '0 0 20px rgba(255,99,33,0.5), 0 4px 15px rgba(255,99,33,0.3)',
+                          color: 'white',
+                          animation: isRedirecting ? 'none' : 'orangeGlowPulse 2s ease-in-out infinite',
+                        }}
+                      >
+                        <style>{`
+                          @keyframes orangeGlowPulse {
+                            0%, 100% { box-shadow: 0 0 20px rgba(255,99,33,0.5), 0 4px 15px rgba(255,99,33,0.3); }
+                            50% { box-shadow: 0 0 35px rgba(255,99,33,0.8), 0 4px 25px rgba(255,140,0,0.5); }
+                          }
+                        `}</style>
+                        {isRedirecting ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                            <span>A processar...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4" />
+                            <span>Finalizar Compra</span>
+                            <ExternalLink className="w-3.5 h-3.5 opacity-70 group-hover:translate-x-0.5 transition-transform" />
+                          </>
+                        )}
+                      </button>
+                      <p className="text-[9px] text-center text-stone-400 font-mono flex items-center justify-center gap-1">
+                        <span className="text-emerald-500">&#10003;</span> Checkout seguro via Shopify Payments
+                      </p>
+                    </>
                   )}
                 </div>
               )}
